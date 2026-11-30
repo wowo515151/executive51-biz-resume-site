@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Archived implementation for Nova Scotia hourly surface-water observations; data loading remains disabled pending verification.">
+  <base href="../../site/">
+  <title>Surface water quality — archived candidate — Executive51</title>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="graph.css">
+  <script src="site-nav.js" defer></script>
+  <script src="site-ad.js" defer></script>
+  <script src="gridpull.js?v=ca089-candidate" defer></script>
+  <script src="GridGraph.6bf43e7.js" defer></script>
+  <script src="graph-data.js?v=ca089-candidate" defer></script>
+</head>
+<body data-site="ns_surface_water_candidate" data-dataset="surface_water">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="graph.html">Executive<span class="brand-number">51</span></a>
+      <nav class="graph-toolbar" aria-label="Graph navigation">
+        <a href="graph.html">All sources</a>
+        <a href="index.html">Resume</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="resume-section">
+      <div class="container">
+        <div class="section-grid">
+          <div class="section-index">Archived candidate</div>
+          <div class="section-content">
+            <h1 data-dataset-title>Surface Water Quality Monitoring Network</h1>
+            <p class="graph-description" data-dataset-description>Archived candidate implementation for hourly surface-water measurements. Select a station after source access is verified; the public catalogue identifies date, time, station, temperature, pH, specific conductance, turbidity, and dissolved oxygen fields. Units, representative station continuity, response behavior, and browser access remain under review.</p>
+            <a class="graph-source-link" data-dataset-source href="https://data.novascotia.ca/Nature-and-Environment/Surface-Water-Quality-Monitoring-Network-Continuou/bkfi-mjgw" rel="noopener noreferrer">View official dataset page: Nova Scotia Open Data</a>
+            <p class="graph-attribution">Source: Nova Scotia Open Data, “Surface Water Quality Monitoring Network Continuous Water Quality Data.” The record lists the Nova Scotia Open Government Licence. <a href="https://support.novascotia.ca/services/open-data-portal-licence" rel="noopener noreferrer">Open Government Licence terms</a>.</p>
+            <div class="graph-panel">
+              <h2>Candidate graph panel</h2>
+              <p class="graph-status" data-load-status role="status">Archived candidate. Browser response and CORS checks are still required before loading is enabled.</p>
+              <div class="graph-controls"><button data-load-dataset type="button" disabled aria-disabled="true">Load dataset (disabled pending review)</button></div>
+              <grid-graph data-time-series="true" data-time-field="Observation period" data-required-filters="station_number" data-default-type="line" data-graphable-y="temperature_c,ph,specific_conductance_s_cm,dissolved_oxygen_mg_l" data-graph-types="line,bar,scatter"></grid-graph>
+              <div class="graph-table-wrap" data-table-preview></div>
+              <p class="graph-note">The source catalogue describes hourly records from 2002–2025 and identifies the fields shown here. Two locations were discontinued in 2025; turbidity is unavailable after 2023 and is excluded from this latest-record request. Units and representative within-station continuity still need confirmation from a bounded response. The catalogue lists 888,650 rows while the reviewed portal preview showed 887,650; the cause is unknown.</p>
+              <p class="graph-note">The query implementation requests at most 100 records and selects only the documented time, station, and measurement fields. It remains disabled until response bounds and graph-origin browser access are verified. No observation values are embedded in this page.</p>
+            </div>
+            <site-ad class="graph-ad-panel"></site-ad>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand footer-brand" href="graph.html">Executive<span class="brand-number">51</span></a>
+      <p>Archived candidate — not part of the graph directory</p>
+    </div>
+  </footer>
+</body>
+</html>

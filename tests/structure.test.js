@@ -7,13 +7,13 @@ const vm = require("node:vm");
 const site = path.resolve(__dirname, "..", "site");
 const read = (name) => fs.readFileSync(path.join(site, name), "utf8");
 require("../site/gridpull.js");
-const activePages = ["DataPopulationEstimates.html", "DataLabourForce.html", "DataConsumerPrices.html", "DataQuebecPopulationProjections.html"];
+const activePages = ["DataWindGeneration.html", "DataHydroGeneration.html", "DataSolarGeneration.html", "DataHydroCapacity.html", "DataWindCapacity.html", "DataSolarCapacity.html", "DataEthanolProduction.html", "DataOtherRenewableFuelProduction.html", "DataBEVRegistrations.html", "DataSolarEnergyRAndD.html"];
 
 test("every shipped HTML page uses the single shared accessible ad component", () => {
   const pages = fs.readdirSync(site).filter((name) => name.endsWith(".html"));
   const component = read("site-ad.js");
   const stylesheet = read("site.css");
-  assert.equal(pages.length, 13, "the active site has the expected public HTML pages");
+  assert.equal(pages.length, 18, "the active site has the expected public HTML pages");
   for (const name of pages) {
     const html = read(name);
     const expectedAdSlots = name === "alberta-managed-ai-companies.html" ? 2 : 1;
@@ -65,8 +65,8 @@ test("shared ad component renders its centralized values into an accessible DOM"
 
 test("graph directory links only providers with reviewed time-series datasets", () => {
   const graph = read("graph.html");
-  assert.deepEqual([...graph.matchAll(/href="(Site[^\"]+\.html)"/g)].map((match) => match[1]), ["SiteStatisticsCanada.html", "SiteDonneesQuebec.html"]);
-  for (const [provider, expectedPages] of [["SiteStatisticsCanada.html", activePages.slice(0, 3)], ["SiteDonneesQuebec.html", [activePages[3]]]]) {
+  assert.deepEqual([...graph.matchAll(/href="(Site[^\"]+\.html)"/g)].map((match) => match[1]), ["SiteStatisticsCanada.html"]);
+  for (const [provider, expectedPages] of [["SiteStatisticsCanada.html", activePages]]) {
     const html = read(provider);
     const links = [...html.matchAll(/href="(Data[^\"]+\.html)"/g)].map((match) => match[1]);
     assert.deepEqual(links, expectedPages, `${provider} lists only eligible time-series pages`);
@@ -81,7 +81,7 @@ test("graph directory links only providers with reviewed time-series datasets", 
 });
 
 test("all public graph pages declare a time axis and numeric measures", () => {
-  const pages = ["SiteStatisticsCanada.html", "SiteDonneesQuebec.html"].flatMap((name) => [...read(name).matchAll(/href="(Data[^\"]+\.html)"/g)].map((match) => match[1]));
+  const pages = ["SiteStatisticsCanada.html"].flatMap((name) => [...read(name).matchAll(/href="(Data[^\"]+\.html)"/g)].map((match) => match[1]));
   assert.deepEqual(pages, activePages);
   for (const name of activePages) {
     const html = read(name);
@@ -91,24 +91,24 @@ test("all public graph pages declare a time axis and numeric measures", () => {
     assert.ok(html.includes(`data-graph-types="${expectedTypes}"`), `${name} exposes only chart choices supported by its time cadence`);
     assert.match(html, /data-default-type="line"/, `${name} defaults to a line chart`);
     assert.match(html, /GridGraph\.[a-f0-9]{7}\.js/, `${name} uses the revised versioned graph component`);
-    assert.match(html, /gridpull\.js\?v=timeseries-20261121/, `${name} cache-busts the strict loader`);
-    assert.match(html, /graph-data\.js\?v=timeseries-20261121/, `${name} cache-busts the page controller`);
+    assert.match(html, /gridpull\.js\?v=clean-energy-20261130/, `${name} cache-busts the strict loader`);
+    assert.match(html, /graph-data\.js\?v=clean-energy-20261130/, `${name} cache-busts the page controller`);
   }
-  const projection = read("DataQuebecPopulationProjections.html");
-  assert.match(projection, /data-time-field="Annee"/);
-  assert.match(projection, /data-required-filters="NiveauGeographique,Territoire,TypeDonnees,Sexe"/);
-  assert.match(projection, /data-chart-note="Each series is defined by geographic level, territory, data type, and sex\."/, "the persistent chart note describes all series-defining filters without implying a pending choice");
-  assert.match(projection, /This page requests up to 100 source records\. It is a partial view, and source ordering is not a ranking or representative sample\./, "the chart note change preserves the returned-sample caveat");
-  assert.match(projection, /estimates for 2001–2025 and projections for 2026–2051/i, "the source description distinguishes estimates from projections");
-  assert.match(read("DataPopulationEstimates.html"), /data-time-field="Reference period"/);
-  assert.match(read("index.html"), /href="graph\.html">Browse data graphs/, "homepage links visitors to the graph directory");
-  assert.match(read("index.html"), /interactive charts built from selected public datasets from Statistics Canada and Données Québec/i, "homepage describes the available graph providers");
-  assert.doesNotMatch(read("index.html"), /Browse public datasets from Statistics Canada, Health Canada, and Données Québec/, "homepage does not imply unavailable provider coverage");
+  assert.match(read("DataWindGeneration.html"), /data-dataset="windGeneration"/);
+  assert.match(read("DataWindGeneration.html"), /data-measure-label="Megawatt-hours \(MWh\)"/);
+  assert.match(read("DataHydroCapacity.html"), /data-measure-label="Kilowatts \(kW\)"/);
+  assert.match(read("DataBEVRegistrations.html"), /does not measure electricity use, emissions, or the operating fleet/);
+  assert.match(read("DataSolarEnergyRAndD.html"), /data-source-quality/);
+  assert.match(read("DataSolarEnergyRAndD.html"), /data-dataset="solarResearch"/);
+  assert.match(read("DataOtherRenewableFuelProduction.html"), /not an emissions or lifecycle-carbon measure/);
+  assert.match(read("index.html"), /href="graph\.html">Browse clean-energy graphs/, "homepage links visitors to the graph directory");
+  assert.match(read("index.html"), /interactive charts for selected Canadian renewable electricity, renewable fuels, battery-electric vehicle registrations, and solar-energy business R&amp;D series from Statistics Canada/i, "homepage describes the clean-energy graph coverage");
+  assert.doesNotMatch(read("index.html"), /Données Québec/, "homepage does not imply the retired provider coverage");
   assert.equal(/href="Data[^\"]+\.html"/.test(read("index.html")), false, "homepage does not link directly to dataset pages");
   assert.equal(/graph\.html/.test(read("site-nav.js")), false, "shared navigation remains free of a graph link");
 });
 
-test("withheld cross-sectional and unverified pages and loader routes are absent", () => {
+test("withheld and unverified routes stay hidden and disabled", () => {
   const graphData = read("graph-data.js");
   const loader = read("gridpull.js");
   const component = read("GridGraph.6bf43e7.js");
@@ -117,13 +117,29 @@ test("withheld cross-sectional and unverified pages and loader routes are absent
   assert.ok(loader.includes("isTimeSeriesTable(table"));
   assert.ok(component.includes('this.getAttribute("data-time-series") !== "true"'));
   assert.ok(component.includes("TIME_SERIES_TYPES"));
-  const expectedFiles = new Set([...activePages, "SiteStatisticsCanada.html", "SiteDonneesQuebec.html"]);
+  const expectedFiles = new Set([...activePages, "SiteStatisticsCanada.html"]);
   const dataAndProviderPages = fs.readdirSync(site).filter((file) => /^(?:Data|Site).*\.html$/.test(file));
   assert.deepEqual(dataAndProviderPages.sort(), [...expectedFiles].sort(), "only reviewed providers and datasets ship");
   for (const [siteId, datasetId] of [["healthcanada", "gouda"], ["quebec", "municipalities"], ["quebec", "finances"], ["novaScotia", "ozone"], ["toronto", "indicators"]]) {
   assert.throws(() => global.Gridpull.getInfo(siteId, datasetId), /Unknown data provider|Unknown dataset/, `${siteId}/${datasetId} has no public loader route`);
   }
+  const candidate = global.Gridpull.getInfo("ns_surface_water_candidate", "surface_water");
+  assert.equal(candidate.dataset.verified, false, "CA089 remains blocked until response and CORS checks pass");
+  assert.ok(!global.Gridpull.listSites().some((entry) => entry.id === "ns_surface_water_candidate"), "the archived candidate is excluded from public providers");
+  const archivePage = fs.readFileSync(path.resolve(site, "..", "archive", "withheld-graph-routes-20261122", "DataNovaScotiaSurfaceWater.html"), "utf8");
+  assert.match(archivePage, /data-load-dataset type="button" disabled/, "the archived candidate page keeps loading disabled");
+  assert.match(archivePage, /data-required-filters="station_number"/, "the candidate graph requires one station series");
+  const archiveDir = path.resolve(site, "..", "archive", "withheld-graph-routes-20261122");
+  const archiveBase = path.resolve(archiveDir, "../../site");
+  assert.equal(archiveBase, site, "the archived page base points at the shared site assets");
+  for (const [, asset] of archivePage.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^\"]*)?)"/g)) {
+    const localAsset = asset.split("?")[0];
+    assert.ok(fs.existsSync(path.resolve(archiveBase, localAsset)), `${localAsset} resolves to an existing shared asset`);
+  }
+  assert.match(archivePage, /Nova Scotia Open Government Licence/, "the archived page preserves source attribution context");
+  assert.doesNotMatch(read("graph.html"), /Nova Scotia|DataNovaScotia/, "the candidate remains unindexed");
   assert.ok(fs.existsSync(path.resolve(site, "..", "archive", "withheld-graph-routes-20261121", "gridpull-before-route-cleanup.js")), "the retired route definitions are preserved outside the upload folder");
+  assert.ok(!fs.existsSync(path.resolve(site, "DataNovaScotiaSurfaceWater.html")), "the archived page is outside the upload folder");
 });
 
 test("GridGraph exposes only suitable time-series modes and documents safe dimensional encodings", () => {

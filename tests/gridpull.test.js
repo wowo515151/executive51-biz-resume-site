@@ -46,6 +46,23 @@ test("Statistics Canada WDS observations normalize dates and scale values", () =
   assert.throws(() => Gridpull.normalizeStatCanWDS([{ status: "SUCCESS", object: { productId: 1, vectorDataPoint: [] } }], 14100287), /unexpected data series/);
 });
 
+test("Statistics Canada quality and symbol flags remain available alongside chart values", () => {
+  const table = Gridpull.normalizeStatCanWDS([{ status: "SUCCESS", object: {
+    productId: 27100347,
+    vectorDataPoint: [
+      { refPer: "2024", value: 50, scalarFactorCode: 6, statusCode: 7, symbolCode: 0 },
+      { refPer: "2023", value: null, scalarFactorCode: 6, statusCode: 1, symbolCode: 0 },
+      { refPer: "2022", value: 43, scalarFactorCode: 6, statusCode: 5, symbolCode: 3 }
+    ]
+  } }], 27100347);
+  assert.deepEqual(table.rows, [["2022", "43000000"], ["2023", ""], ["2024", "50000000"]]);
+  assert.deepEqual(table.quality, [
+    { period: "2022", labels: ["quality C (good)", "revised"] },
+    { period: "2023", labels: ["not available"] },
+    { period: "2024", labels: ["quality E (use with caution)"] }
+  ]);
+});
+
 test("Statistics Canada WDS table rows are ordered chronologically for the preview", () => {
   const table = Gridpull.normalizeStatCanWDS([{ status: "SUCCESS", object: {
     productId: 17100009,
@@ -70,21 +87,21 @@ test("JSON normalizer enforces row and column limits", () => {
 });
 
 test("public registry exposes only reviewed time-series datasets", () => {
-  assert.deepEqual(Gridpull.listSites().map((site) => site.id), ["statcan", "quebec"]);
-  assert.deepEqual(Gridpull.listDatasets("statcan").map((dataset) => dataset.id), ["population", "labour", "prices"]);
-  assert.deepEqual(Gridpull.listDatasets("quebec").map((dataset) => dataset.id), ["population"]);
-  const statcanSeries = {
-    population: { productId: 17100009, coordinate: "1.0.0.0.0.0.0.0.0.0", latestN: 100 },
-    labour: { productId: 14100287, coordinate: "1.3.1.1.1.1.0.0.0.0", latestN: 100 },
-    prices: { productId: 18100004, coordinate: "2.2.0.0.0.0.0.0.0.0", latestN: 100 }
-  };
+  assert.deepEqual(Gridpull.listSites().map((site) => site.id), ["statcan"]);
+  const ids = ["windGeneration", "hydroGeneration", "solarGeneration", "hydroCapacity", "windCapacity", "solarCapacity", "ethanolProduction", "otherRenewableFuelProduction", "bevRegistrations", "solarResearch"];
   const statcan = Gridpull.listDatasets("statcan");
-  for (const [id, request] of Object.entries(statcanSeries)) {
-    const dataset = statcan.find((entry) => entry.id === id);
+  assert.deepEqual(statcan.map((dataset) => dataset.id), ids);
+  for (const entry of statcan) {
+    const { id, request } = entry;
+    const dataset = entry;
     assert.ok(dataset, `Statistics Canada ${id} remains an active time series`);
     assert.equal(dataset.fetchURL, "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromCubePidCoordAndLatestNPeriods", `${id} uses the reviewed Statistics Canada endpoint`);
-    assert.deepEqual(dataset.request, request, `${id} keeps its reviewed product, coordinate, and 100-observation request`);
+    assert.equal(request.latestN, 100, `${id} keeps the bounded 100-observation request`);
+    assert.match(dataset.sourceUrl, /https:\/\/www150\.statcan\.gc\.ca\/t1\/tbl1\/en\/tv\.action\?pid=\d{10}/, `${id} links to its official source table`);
+    assert.equal(dataset.verified, true, `${id} has a verified official series identity`);
+    assert.equal(dataset.licenseUrl, "https://www.statcan.gc.ca/en/terms-conditions/open-licence", `${id} records the Statistics Canada reuse terms`);
   }
+  assert.equal(statcan.find((dataset) => dataset.id === "solarResearch").sourceQualityNote.includes("good"), true, "solar R&D documents source quality flags and gaps");
   for (const site of Gridpull.listSites()) {
     for (const dataset of Gridpull.listDatasets(site.id)) {
       assert.ok(dataset.timeSeries?.field, `${site.id}/${dataset.id} declares its time axis`);
@@ -127,10 +144,41 @@ test("Données Québec DataStore normalizer validates the resource and requested
   assert.throws(() => Gridpull.normalizeCKANDatastore({ success: true, result: { resource_id: "resource-1", records: Array.from({ length: 101 }, () => ({})) } }, request), /more rows than requested/);
 });
 
+test("archived Nova Scotia candidate builds a selected, 100-row Socrata request but remains disabled", async () => {
+  const info = Gridpull.getInfo("ns_surface_water_candidate", "surface_water");
+  assert.equal(info.dataset.verified, false);
+  assert.equal(info.dataset.request.limit, 100);
+  const url = Gridpull.buildSocrataURL(info.dataset.fetchURL, info.dataset);
+  assert.equal(url.origin, "https://data.novascotia.ca");
+  assert.equal(url.pathname, "/resource/bkfi-mjgw.json");
+  assert.equal(url.searchParams.get("$limit"), "100");
+  assert.equal(url.searchParams.get("$select"), "date,time,station_number,temperature_c,ph,specific_conductance_s_cm,dissolved_oxygen_mg_l");
+  assert.equal(url.searchParams.get("$order"), "date DESC,time DESC");
+  let requests = 0;
+  await assert.rejects(Gridpull.load("ns_surface_water_candidate", "surface_water", { fetch: () => { requests++; throw new Error("network should not be reached"); } }), /not been verified/);
+  assert.equal(requests, 0);
+});
+
+test("archived Nova Scotia normalizer combines date and time and rejects unsupported rows", () => {
+  const request = Gridpull.getInfo("ns_surface_water_candidate", "surface_water").dataset.request;
+  const record = (date, time, station = "S1") => ({ date, time, station_number: station, temperature_c: "12.5", ph: "7.1", specific_conductance_s_cm: "0.18", dissolved_oxygen_mg_l: "8.2" });
+  const table = Gridpull.normalizeSocrataSurfaceWater([
+    record("2026-01-01T00:00:00.000", "12:30 AM"),
+    record("2026-01-01T00:00:00.000", "13:45", "S2")
+  ], request);
+  assert.deepEqual(table.columns, ["Observation period", "station_number", "temperature_c", "ph", "specific_conductance_s_cm", "dissolved_oxygen_mg_l"]);
+  assert.deepEqual(table.rows[0], ["2026-01-01T00:30:00", "S1", "12.5", "7.1", "0.18", "8.2"]);
+  assert.deepEqual(table.rows[1].slice(0, 2), ["2026-01-01T13:45:00", "S2"]);
+  assert.equal(Gridpull.isTimeSeriesTable(table, "Observation period", ["temperature_c", "ph", "specific_conductance_s_cm", "dissolved_oxygen_mg_l"], ["station_number"]), true);
+  assert.throws(() => Gridpull.normalizeSocrataSurfaceWater([record("2026-02-30", "13:00")], request), /invalid observation date/);
+  assert.throws(() => Gridpull.normalizeSocrataSurfaceWater([record("2026-01-01", "25:00")], request), /invalid observation time/);
+  assert.throws(() => Gridpull.normalizeSocrataSurfaceWater(Array.from({ length: 101 }, () => record("2026-01-01", "13:00")), request), /unexpected bounded/);
+});
+
 test("withheld provider routes cannot make a network request", async () => {
   let requests = 0;
-  for (const [site, dataset] of [["toronto", "indicators"], ["novaScotia", "ozone"]]) {
-    await assert.rejects(Gridpull.load(site, dataset, { fetch: () => { requests++; throw new Error("network should not be reached"); } }), /Unknown data provider|Unknown dataset/);
+  for (const [site, dataset] of [["toronto", "indicators"], ["novaScotia", "ozone"], ["ns_surface_water_candidate", "surface_water"]]) {
+    await assert.rejects(Gridpull.load(site, dataset, { fetch: () => { requests++; throw new Error("network should not be reached"); } }), /Unknown data provider|Unknown dataset|not been verified/);
   }
   assert.equal(requests, 0);
 });
@@ -153,7 +201,7 @@ test("cross-sectional dataset routes are absent before any provider request", as
 
 test("malformed time-series observations are rejected after normalization", async () => {
   const body = JSON.stringify([{ status: "SUCCESS", object: {
-    productId: 18100004, coordinate: "2.2.0.0.0.0.0.0.0.0",
+    productId: 25100015, coordinate: "1.1.8.0.0.0.0.0.0.0",
     vectorDataPoint: [{ refPer: "2026-10-01", value: "not-a-number", scalarFactorCode: 0 }]
   } }]);
   const response = {
@@ -161,15 +209,15 @@ test("malformed time-series observations are rejected after normalization", asyn
     headers: { get: (name) => name.toLowerCase() === "content-type" ? "application/json" : null },
     body: new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode(body)); controller.close(); } })
   };
-  await assert.rejects(Gridpull.load("statcan", "prices", { fetch: async () => response }), /invalid numeric value/);
+  await assert.rejects(Gridpull.load("statcan", "windGeneration", { fetch: async () => response }), /invalid numeric value/);
 });
 
-test("verified Statistics Canada dataset uses anonymous WDS POST and normalizes observations", async () => {
+test("verified Statistics Canada clean-energy dataset uses bounded anonymous WDS POST", async () => {
   let request;
   const body = JSON.stringify([{ status: "SUCCESS", object: {
-    productId: 18100004,
-    coordinate: "2.2.0.0.0.0.0.0.0.0",
-    vectorDataPoint: [{ refPer: "2026-10-01", value: 170.4, scalarFactorCode: 0 }]
+    productId: 25100015,
+    coordinate: "1.1.8.0.0.0.0.0.0.0",
+    vectorDataPoint: [{ refPer: "2026-09", value: 3531861, scalarFactorCode: 0, statusCode: 0, symbolCode: 0 }]
   } }]);
   const response = {
     ok: true,
@@ -177,36 +225,25 @@ test("verified Statistics Canada dataset uses anonymous WDS POST and normalizes 
     headers: { get: (name) => name.toLowerCase() === "content-type" ? "application/json; charset=utf-8" : null },
     body: new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode(body)); controller.close(); } })
   };
-  const table = await Gridpull.load("statcan", "prices", { fetch: async (url, options) => { request = { url, options }; return response; } });
+  const table = await Gridpull.load("statcan", "windGeneration", { fetch: async (url, options) => { request = { url, options }; return response; } });
   assert.equal(request.url, "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromCubePidCoordAndLatestNPeriods");
   assert.equal(request.options.method, "POST");
   assert.equal(request.options.credentials, "omit");
   assert.equal(request.options.headers["Content-Type"], "application/json");
-  assert.deepEqual(JSON.parse(request.options.body), [{ productId: 18100004, coordinate: "2.2.0.0.0.0.0.0.0.0", latestN: 100 }]);
+  assert.deepEqual(JSON.parse(request.options.body), [{ productId: 25100015, coordinate: "1.1.8.0.0.0.0.0.0.0", latestN: 100 }]);
   assert.deepEqual(table.columns, ["Reference period", "Value"]);
-  assert.deepEqual(table.rows, [["2026-10-01", "170.4"]]);
+  assert.deepEqual(table.rows, [["2026-09", "3531861"]]);
+  assert.deepEqual(table.quality, []);
 });
 
-test("verified Données Québec projection source makes a bounded GET and enforces time-series shape", async () => {
+test("Statistics Canada series response must echo the exact configured coordinate", async () => {
   let request;
-  const body = JSON.stringify({ success: true, result: { resource_id: "05c3c53d-db97-4bc3-8221-d8af47b4b93e", records: [
-    { NiveauGeographique: "Territory", Territoire: "North", Annee: "2025", TypeDonnees: "Estimate", Sexe: "Both", TousLesAges: "120" },
-    { NiveauGeographique: "Territory", Territoire: "North", Annee: "2026", TypeDonnees: "Projection", Sexe: "Both", TousLesAges: "124" }
-  ] } });
+  const body = JSON.stringify([{ status: "SUCCESS", object: { productId: 25100015, coordinate: "1.1.2.0.0.0.0.0.0.0", vectorDataPoint: [{ refPer: "2026-09", value: 25600297, scalarFactorCode: 0 }] } }]);
   const response = {
     ok: true, status: 200,
     headers: { get: (name) => name.toLowerCase() === "content-type" ? "application/json; charset=utf-8" : null },
     body: new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode(body)); controller.close(); } })
   };
-  const table = await Gridpull.load("quebec", "population", { fetch: async (url, options) => { request = { url, options }; return response; } });
-  const parsed = new URL(request.url);
-  assert.equal(parsed.origin, "https://www.donneesquebec.ca");
-  assert.equal(parsed.searchParams.get("resource_id"), "05c3c53d-db97-4bc3-8221-d8af47b4b93e");
-  assert.equal(parsed.searchParams.get("limit"), "100");
-  assert.equal(parsed.searchParams.get("fields"), "NiveauGeographique,Territoire,Annee,TypeDonnees,Sexe,TousLesAges");
-  assert.equal(request.options.mode, "cors");
+  await assert.rejects(Gridpull.load("statcan", "windGeneration", { fetch: async (url, options) => { request = { url, options }; return response; } }), /unexpected data series/);
   assert.equal(request.options.credentials, "omit");
-  assert.equal(request.options.method, undefined);
-  assert.deepEqual(table.columns, ["NiveauGeographique", "Territoire", "Annee", "TypeDonnees", "Sexe", "TousLesAges"]);
-  assert.equal(Gridpull.isTimeSeriesTable(table, "Annee", ["TousLesAges"], ["NiveauGeographique", "Territoire", "TypeDonnees", "Sexe"]), true);
 });

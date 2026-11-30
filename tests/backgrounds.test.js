@@ -108,7 +108,8 @@ test("the shared picker includes every pack effect and local dependency", () => 
 
 test("all site HTML stays on the shared navigation and stylesheet", () => {
   const pages = fs.readdirSync(site).filter(file => file.endsWith(".html"));
-  for (const page of ["SiteStatisticsCanada.html", "SiteDonneesQuebec.html", "DataPopulationEstimates.html", "DataLabourForce.html", "DataConsumerPrices.html", "DataQuebecPopulationProjections.html"]) assert.ok(pages.includes(page), `${page} is included in the site HTML review`);
+  for (const page of ["SiteStatisticsCanada.html", "DataWindGeneration.html", "DataHydroGeneration.html", "DataSolarGeneration.html", "DataHydroCapacity.html", "DataWindCapacity.html", "DataSolarCapacity.html", "DataEthanolProduction.html", "DataOtherRenewableFuelProduction.html", "DataBEVRegistrations.html", "DataSolarEnergyRAndD.html"]) assert.ok(pages.includes(page), `${page} is included in the site HTML review`);
+  for (const page of ["SiteDonneesQuebec.html", "DataPopulationEstimates.html", "DataLabourForce.html", "DataConsumerPrices.html", "DataQuebecPopulationProjections.html"]) assert.equal(pages.includes(page), false, `${page} is no longer active outside the clean-energy scope`);
   assert.equal(pages.some((page) => /NovaScotia|CNFApple|CNFSalmon|CNFNutrientAmounts|QuebecMunicipal/.test(page)), false, "withheld datasets are outside the site upload folder");
   for (const page of pages) {
     const html = fs.readFileSync(path.join(site, page), "utf8");

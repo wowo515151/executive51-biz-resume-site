@@ -25,6 +25,11 @@
   const source = document.querySelector("[data-dataset-source]");
   source.href = info.dataset.sourceUrl;
   source.textContent = `View source: ${info.site.name}`;
+  const qualityNote = document.querySelector("[data-source-quality]");
+  if (qualityNote && info.dataset.sourceQualityNote) {
+    qualityNote.textContent = info.dataset.sourceQualityNote;
+    qualityNote.hidden = false;
+  }
   const loadButton = document.querySelector("[data-load-dataset]");
   const status = document.querySelector("[data-load-status]");
   const graph = document.querySelector("grid-graph");
@@ -47,6 +52,15 @@
     try {
       await ensurePlotly();
       const table = await window.Gridpull.load(siteId, datasetId);
+      if (qualityNote) {
+        qualityNote.textContent = info.dataset.sourceQualityNote || "";
+        qualityNote.hidden = !info.dataset.sourceQualityNote;
+      }
+      if (qualityNote && Array.isArray(table.quality) && table.quality.length) {
+        const flags = table.quality.map((item) => `${item.period}: ${item.labels.join(", ")}`).join("; ");
+        qualityNote.textContent = `${info.dataset.sourceQualityNote ? `${info.dataset.sourceQualityNote} ` : "Source observation flags: "}${flags}`;
+        qualityNote.hidden = false;
+      }
       graph.data = table;
       tableWrap.replaceChildren();
       const tableEl = document.createElement("table"); tableEl.className = "graph-table";

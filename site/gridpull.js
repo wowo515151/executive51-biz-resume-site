@@ -7,21 +7,52 @@
   const MAX_COLUMNS = 100;
   const MAX_TIME_MS = 20_000;
   const STATCAN_WDS_URL = "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromCubePidCoordAndLatestNPeriods";
+  const STATCAN_LICENSE = "https://www.statcan.gc.ca/en/terms-conditions/open-licence";
+  function statcanDataset(name, description, productId, coordinate, sourceUrl, table, unit, extra = {}) {
+    return {
+      name, description, format: "json", schema: "statcan-wds",
+      timeSeries: { field: "Reference period", filters: [] }, graphableFields: ["Value"],
+      request: { productId, coordinate, latestN: 100 }, sourceUrl, fetchURL: STATCAN_WDS_URL,
+      verified: true, table, unit, licenseUrl: STATCAN_LICENSE, ...extra
+    };
+  }
   const registry = {
     statcan: {
       name: "Statistics Canada",
       url: "https://www.statcan.gc.ca/",
       datasets: {
-        population: { name: "Population estimates", description: "Explore quarterly population estimates for Canada. This view follows the total population series across the latest 100 reference quarters, with counts recorded at each quarter end. Use the official table page to review its coverage, definitions, and available breakdowns.", format: "json", schema: "statcan-wds", timeSeries: { field: "Reference period", filters: [] }, graphableFields: ["Value"], request: { productId: 17100009, coordinate: "1.0.0.0.0.0.0.0.0.0", latestN: 100 }, sourceUrl: "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1710000901", fetchURL: STATCAN_WDS_URL, verified: true },
-        labour: { name: "Labour force characteristics", description: "Explore monthly employment for people aged 15 and over in Canada. This view uses the total-gender seasonally adjusted series and shows the latest 100 reference months. The graph converts Statistics Canada's reported thousands into people using the table's scalar factor. The official table also offers other measures and groups; consult its definitions before comparing them.", format: "json", schema: "statcan-wds", timeSeries: { field: "Reference period", filters: [] }, graphableFields: ["Value"], request: { productId: 14100287, coordinate: "1.3.1.1.1.1.0.0.0.0", latestN: 100 }, sourceUrl: "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410028701", fetchURL: STATCAN_WDS_URL, verified: true },
-        prices: { name: "Consumer Price Index", description: "Explore Canada's monthly Consumer Price Index for all items across the latest 100 reference months. The index follows price change for a representative basket of consumer goods and services. Review the official table for geography, product coverage, and index-period details before comparing series.", format: "json", schema: "statcan-wds", timeSeries: { field: "Reference period", filters: [] }, graphableFields: ["Value"], request: { productId: 18100004, coordinate: "2.2.0.0.0.0.0.0.0.0", latestN: 100 }, sourceUrl: "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810000401", fetchURL: STATCAN_WDS_URL, verified: true }
+        windGeneration: statcanDataset("Wind electricity generation", "Monthly Canadian wind power generation by wind power turbine. Values are megawatt-hours (MWh), not installed capacity. The series is national and seasonally unadjusted; Statistics Canada warns that renewable coverage expanded in January 2016, so long-run comparisons should be interpreted with care.", 25100015, "1.1.8.0.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501", "25-10-0015-01", "Megawatt-hours (MWh)"),
+        hydroGeneration: statcanDataset("Hydroelectric generation", "Monthly Canadian electricity generation from hydraulic turbines. Values are megawatt-hours (MWh), not installed capacity. This series uses total producer classes. The source's coverage expansion for renewable generation began in January 2016; see the table notes before comparing earlier periods.", 25100015, "1.1.2.0.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501", "25-10-0015-01", "Megawatt-hours (MWh)"),
+        solarGeneration: statcanDataset("Solar electricity generation", "Monthly Canadian solar electricity generation. Values are megawatt-hours (MWh), not installed capacity. This series uses total producer classes. Statistics Canada notes that renewable coverage expanded in January 2016, particularly for solar; see the official table notes before comparing earlier periods.", 25100015, "1.1.9.0.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501", "25-10-0015-01", "Megawatt-hours (MWh)"),
+        hydroCapacity: statcanDataset("Hydroelectric installed capacity", "Annual installed capacity of Canadian hydraulic-turbine generating plants. Values are kilowatts (kW); capacity is the rated ability to generate electricity, not energy produced. The series covers total producer classes.", 25100022, "1.1.2.0.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510002201", "25-10-0022-01", "Kilowatts (kW)"),
+        windCapacity: statcanDataset("Wind installed capacity", "Annual installed capacity of Canadian wind-power generating plants. Values are kilowatts (kW); capacity is the rated ability to generate electricity, not energy produced. The series covers total producer classes.", 25100022, "1.1.3.0.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510002201", "25-10-0022-01", "Kilowatts (kW)"),
+        solarCapacity: statcanDataset("Solar installed capacity", "Annual installed capacity of Canadian solar-power generating plants. Values are kilowatts (kW); capacity is the rated ability to generate electricity, not energy produced. The series covers total producer classes.", 25100022, "1.1.5.0.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510002201", "25-10-0022-01", "Kilowatts (kW)"),
+        ethanolProduction: statcanDataset("Fuel ethanol production", "Monthly Canadian renewable fuel production for fuel ethanol, measured in cubic metres. This is a fuel-output series, not electricity generation or a lifecycle emissions estimate. The source table reports supply and disposition of renewable fuel products.", 25100082, "1.4.6.0.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510008201", "25-10-0082-01", "Cubic metres (m³)"),
+        otherRenewableFuelProduction: statcanDataset("Renewable fuels except fuel ethanol", "Monthly Canadian production of renewable fuels other than fuel ethanol, measured in cubic metres. The source category is reported separately from ethanol; it is not an emissions or lifecycle-carbon measure.", 25100082, "1.4.7.0.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510008201", "25-10-0082-01", "Cubic metres (m³)"),
+        bevRegistrations: statcanDataset("Battery-electric vehicle registrations", "Quarterly Canadian new registrations of battery-electric vehicles, measured in vehicles. This is a clean-energy transport adoption indicator; it does not measure electricity use, emissions, or the operating fleet. The latest sample is subject to the source's registration-table definitions and revisions.", 20100025, "1.2.1.1.0.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2010002501", "20-10-0025-01", "Vehicles"),
+        solarResearch: statcanDataset("Solar-energy business R&D spending", "Annual in-house research and development spending by Canadian businesses for solar energy technologies. Statistics Canada reports values in millions of dollars; the loader applies the source scalar to display dollars. This is business R&D, not public-sector spending, installed capacity, or electricity generation. Blank source observations remain gaps, and source quality flags are listed after loading.", 27100347, "1.1.1.10.1.0.0.0.0.0", "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2710034701", "27-10-0347-01", "Dollars (source scale: millions)", { sourceQualityNote: "The annual series carries Statistics Canada quality flags (B: very good; C: good; E: use with caution) and may include suppressed observations. Missing source values remain blank gaps; loaded flags and symbol codes are listed in the note above the chart." })
       }
     },
-    quebec: {
-      name: "Données Québec",
-      url: "https://www.donneesquebec.ca/",
+    // Candidate implementation kept out of the public directory until the
+    // bounded response and graph-origin CORS checks are completed.
+    ns_surface_water_candidate: {
+      name: "Nova Scotia Open Data (candidate)",
+      url: "https://data.novascotia.ca/",
+      hidden: true,
       datasets: {
-        population: { name: "Québec population estimates and projections", description: "Explore comparable population estimates and projections for Québec health and social service territories from 2001 to 2051. Records are organized by territory, year, data type, and sex, with total population available in the TousLesAges field. The source describes the series as supporting both retrospective and forward-looking analysis; interpret projected values according to the official methodology.", format: "json", schema: "ckan-datastore", timeSeries: { field: "Annee", filters: ["NiveauGeographique", "Territoire", "TypeDonnees", "Sexe"] }, graphableFields: ["TousLesAges"], request: { resourceId: "05c3c53d-db97-4bc3-8221-d8af47b4b93e", limit: 100, fields: ["NiveauGeographique", "Territoire", "Annee", "TypeDonnees", "Sexe", "TousLesAges"] }, sourceUrl: "https://www.donneesquebec.ca/recherche/dataset/estimations-et-projections-de-population-comparables", fetchURL: "https://www.donneesquebec.ca/recherche/api/3/action/datastore_search", verified: true }
+        surface_water: {
+          name: "Surface Water Quality Monitoring Network",
+          description: "Archived candidate implementation for hourly surface-water measurements. Select a station after source access is verified; the public catalogue identifies date, time, station, temperature, pH, specific conductance, turbidity, and dissolved oxygen fields. Units, representative station continuity, response behavior, and browser access remain under review.",
+          format: "json",
+          schema: "socrata-surface-water",
+          timeSeries: { field: "Observation period", requestField: "date", filters: ["station_number"] },
+          graphableFields: ["temperature_c", "ph", "specific_conductance_s_cm", "dissolved_oxygen_mg_l"],
+          request: { resourceId: "bkfi-mjgw", limit: 100, fields: ["date", "time", "station_number", "temperature_c", "ph", "specific_conductance_s_cm", "dissolved_oxygen_mg_l"], orderBy: ["date", "time"] },
+          sourceUrl: "https://data.novascotia.ca/Nature-and-Environment/Surface-Water-Quality-Monitoring-Network-Continuou/bkfi-mjgw",
+          fetchURL: "https://data.novascotia.ca/resource/bkfi-mjgw.json",
+          verified: false,
+          disabledReason: "Archived candidate. Browser response and CORS checks are still required before loading is enabled."
+        }
       }
     }
   };
@@ -99,12 +130,14 @@
     const columns = [...new Set(values.flatMap((r) => Object.keys(r || {})))].slice(0, MAX_COLUMNS);
     return { columns, rows: values.map((r) => columns.map((key) => r && r[key] != null ? String(r[key]).slice(0, 20_000) : "")) };
   }
-  function normalizeStatCanWDS(json, productId) {
+  function normalizeStatCanWDS(json, productId, expectedCoordinate = "") {
     if (!Array.isArray(json) || json.length !== 1 || json[0]?.status !== "SUCCESS") throw new Error("Statistics Canada returned an unsuccessful data response.");
     const result = json[0].object;
-    if (!result || Number(result.productId) !== productId || !Array.isArray(result.vectorDataPoint)) throw new Error("Statistics Canada returned an unexpected data series.");
+    if (!result || Number(result.productId) !== productId || (expectedCoordinate && result.coordinate !== expectedCoordinate) || !Array.isArray(result.vectorDataPoint)) throw new Error("Statistics Canada returned an unexpected data series.");
     if (result.vectorDataPoint.length > MAX_ROWS) throw new Error("Dataset exceeds the row limit.");
-    const rows = result.vectorDataPoint.map((point) => {
+    const qualityLabels = { 0: "normal", 1: "not available", 2: "rounded to zero", 3: "quality A (excellent)", 4: "quality B (very good)", 5: "quality C (good)", 6: "quality D (acceptable)", 7: "quality E (use with caution)", 8: "quality F (unreliable)", 9: "not applicable", 10: "below detection limit" };
+    const symbolLabels = { 0: "none", 1: "preliminary", 3: "revised" };
+    const points = result.vectorDataPoint.map((point) => {
       const period = point.refPer || point.refPerRaw || "";
       let value = "";
       if (point.value !== null && point.value !== undefined && point.value !== "") {
@@ -113,9 +146,19 @@
         if (!Number.isFinite(numeric) || !Number.isInteger(factor) || factor < 0 || factor > 6) throw new Error("Statistics Canada returned an invalid numeric value.");
         value = String(numeric * (10 ** factor));
       }
-      return [String(period).slice(0, 80), value];
-    }).sort((left, right) => left[0].localeCompare(right[0], undefined, { numeric: true }));
-    return { columns: ["Reference period", "Value"], rows };
+      const status = point.statusCode === null || point.statusCode === undefined ? null : Number(point.statusCode);
+      const symbol = point.symbolCode === null || point.symbolCode === undefined ? null : Number(point.symbolCode);
+      if ((status !== null && !Object.hasOwn(qualityLabels, status)) || (symbol !== null && !Object.hasOwn(symbolLabels, symbol))) throw new Error("Statistics Canada returned an unknown quality or symbol code.");
+      return { period: String(period).slice(0, 80), row: [String(period).slice(0, 80), value], status, symbol };
+    }).sort((left, right) => left.period.localeCompare(right.period, undefined, { numeric: true }));
+    const quality = points.flatMap(({ period, row, status, symbol }) => {
+      const labels = [];
+      if (status !== null && status !== 0) labels.push(qualityLabels[status]);
+      if (symbol !== null && symbol !== 0) labels.push(symbolLabels[symbol]);
+      if (row[1] === "" && !labels.length) labels.push("no numeric value provided by the source");
+      return labels.length ? [{ period, labels }] : [];
+    });
+    return { columns: ["Reference period", "Value"], rows: points.map((point) => point.row), quality };
   }
   function normalizeCKANDatastore(json, request) {
     if (!json || json.success !== true || !json.result || json.result.resource_id !== request.resourceId || !Array.isArray(json.result.records)) {
@@ -140,6 +183,47 @@
       if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error("Socrata returned a non-record row.");
       return request.fields.map((field) => record[field] == null ? "" : String(record[field]).slice(0, 20_000));
     }) };
+  }
+  function surfaceWaterPeriod(date, time) {
+    const dateText = String(date ?? "").trim();
+    const dateMatch = dateText.match(/^(\d{4}-\d{2}-\d{2})(?:T.*)?$/);
+    if (!dateMatch || !isValidTimePeriod(dateMatch[1])) throw new Error("Nova Scotia returned an invalid observation date.");
+    const timeText = String(time ?? "").trim();
+    let hour, minute, second;
+    const clock24 = timeText.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    const clock12 = timeText.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
+    if (clock24) {
+      hour = Number(clock24[1]); minute = Number(clock24[2]); second = Number(clock24[3] || 0);
+      if (hour > 23) throw new Error("Nova Scotia returned an invalid observation time.");
+    } else if (clock12) {
+      hour = Number(clock12[1]); minute = Number(clock12[2]); second = Number(clock12[3] || 0);
+      if (hour < 1 || hour > 12) throw new Error("Nova Scotia returned an invalid observation time.");
+      hour = (hour % 12) + (/PM/i.test(clock12[4]) ? 12 : 0);
+    } else throw new Error("Nova Scotia returned an unsupported observation time format.");
+    if (minute > 59 || second > 59) throw new Error("Nova Scotia returned an invalid observation time.");
+    return `${dateMatch[1]}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")}`;
+  }
+  function normalizeSocrataSurfaceWater(json, request) {
+    const expected = ["date", "time", "station_number", "temperature_c", "ph", "specific_conductance_s_cm", "dissolved_oxygen_mg_l"];
+    if (!Array.isArray(json) || !request || request.resourceId !== "bkfi-mjgw" || request.limit !== 100 || JSON.stringify(request.fields) !== JSON.stringify(expected) || json.length > 100) {
+      throw new Error("Nova Scotia returned an unexpected bounded surface-water response.");
+    }
+    const columns = ["Observation period", "station_number", ...expected.slice(3)];
+    const rows = json.map((record) => {
+      if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error("Nova Scotia returned a non-record row.");
+      const period = surfaceWaterPeriod(record.date, record.time);
+      const station = String(record.station_number ?? "").trim();
+      if (!station) throw new Error("Nova Scotia returned a row without a station identifier.");
+      const measures = expected.slice(3).map((field) => {
+        const raw = record[field];
+        if (raw === null || raw === undefined || String(raw).trim() === "") return "";
+        const value = Number(raw);
+        if (!Number.isFinite(value)) throw new Error("Nova Scotia returned a non-numeric measurement.");
+        return String(value);
+      });
+      return [period, station, ...measures];
+    });
+    return { columns, rows };
   }
   function isGraphableTable(table, graphableFields) {
     if (!table || !Array.isArray(table.columns) || !Array.isArray(table.rows) || !Array.isArray(graphableFields)) return false;
@@ -211,7 +295,7 @@
   }
   function buildSocrataURL(endpoint, dataset) {
     const request = dataset?.request;
-    const timeField = dataset?.timeSeries?.field;
+    const timeField = dataset?.timeSeries?.requestField || dataset?.timeSeries?.field;
     const fieldPattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
     if (!request || !/^[a-z0-9]{4}-[a-z0-9]{4}$/.test(request.resourceId) || !Number.isInteger(request.limit) || request.limit < 1 || request.limit > MAX_ROWS) {
       throw new Error("The configured Socrata resource or row limit is invalid.");
@@ -229,7 +313,11 @@
     }
     url.search = "";
     url.searchParams.set("$select", request.fields.join(","));
-    url.searchParams.set("$order", `${timeField} DESC`);
+    const orderBy = request.orderBy || [timeField];
+    if (!Array.isArray(orderBy) || !orderBy.length || orderBy.some((field) => typeof field !== "string" || !fieldPattern.test(field) || !request.fields.includes(field))) {
+      throw new Error("The configured Socrata sort fields are invalid.");
+    }
+    url.searchParams.set("$order", orderBy.map((field) => `${field} DESC`).join(","));
     url.searchParams.set("$limit", String(request.limit));
     return url;
   }
@@ -280,7 +368,7 @@
       if (declared > MAX_BYTES) throw new Error("Dataset exceeds the 5 MB limit.");
       const text = await readBounded(response);
       const json = info.dataset.format === "json" ? JSON.parse(text) : null;
-      let table = info.dataset.format === "csv" ? parseCSV(text) : info.dataset.schema === "statcan-wds" ? normalizeStatCanWDS(json, info.dataset.request.productId) : info.dataset.schema === "ckan-datastore" ? normalizeCKANDatastore(json, info.dataset.request) : info.dataset.schema === "socrata-soda2" ? normalizeSocrata(json, info.dataset.request) : normalizeJSON(json);
+      let table = info.dataset.format === "csv" ? parseCSV(text) : info.dataset.schema === "statcan-wds" ? normalizeStatCanWDS(json, info.dataset.request.productId, info.dataset.request.coordinate) : info.dataset.schema === "ckan-datastore" ? normalizeCKANDatastore(json, info.dataset.request) : info.dataset.schema === "socrata-soda2" ? normalizeSocrata(json, info.dataset.request) : info.dataset.schema === "socrata-surface-water" ? normalizeSocrataSurfaceWater(json, info.dataset.request) : normalizeJSON(json);
       if (info.dataset.unitSourceURL) {
         const unitResponse = await (options.fetch || fetch)(info.dataset.unitSourceURL, { mode: "cors", credentials: "omit", signal: controller.signal, headers: { Accept: "application/json" } });
         if (!unitResponse.ok) throw new Error(`Health Canada unit definitions returned HTTP ${unitResponse.status}.`);
@@ -306,5 +394,5 @@
       options.signal?.removeEventListener("abort", cancel);
     }
   }
-  root.Gridpull = Object.freeze({ listSites, listDatasets, getInfo, load, parseCSV, normalizeJSON, normalizeStatCanWDS, normalizeCKANDatastore, normalizeSocrata, isGraphableTable, isTimeSeriesTable, requestOptionsFor, buildSocrataURL });
+  root.Gridpull = Object.freeze({ listSites, listDatasets, getInfo, load, parseCSV, normalizeJSON, normalizeStatCanWDS, normalizeCKANDatastore, normalizeSocrata, normalizeSocrataSurfaceWater, isGraphableTable, isTimeSeriesTable, requestOptionsFor, buildSocrataURL });
 })(typeof window === "undefined" ? globalThis : window);
