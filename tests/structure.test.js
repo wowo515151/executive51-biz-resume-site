@@ -92,7 +92,7 @@ test("all public graph pages declare a time axis and numeric measures", () => {
     assert.ok(html.includes(`data-graph-types="${expectedTypes}"`), `${name} exposes only chart choices supported by its time cadence and series shape`);
     assert.match(html, /data-default-type="line"/, `${name} defaults to a line chart`);
     assert.match(html, /GridGraph\.[a-f0-9]{7}\.js/, `${name} uses the revised versioned graph component`);
-    const cacheVersion = newSeries ? "clean-energy-expansion-20261130" : "clean-energy-20261130";
+    const cacheVersion = "clean-energy-decimalfix-20261130";
     assert.ok(html.includes(`gridpull.js?v=${cacheVersion}`), `${name} cache-busts the strict loader`);
     assert.ok(html.includes(`graph-data.js?v=${cacheVersion}`), `${name} cache-busts the page controller`);
   }

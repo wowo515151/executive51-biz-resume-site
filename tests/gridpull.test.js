@@ -46,6 +46,30 @@ test("Statistics Canada WDS observations normalize dates and scale values", () =
   assert.throws(() => Gridpull.normalizeStatCanWDS([{ status: "SUCCESS", object: { productId: 1, vectorDataPoint: [] } }], 14100287), /unexpected data series/);
 });
 
+test("Statistics Canada decimal scaling avoids floating-point tails without rounding source precision", () => {
+  const table = Gridpull.normalizeStatCanWDS([{ status: "SUCCESS", object: {
+    productId: 34100063,
+    vectorDataPoint: [
+      { refPer: "2020", value: 2107.8, scalarFactorCode: 6 },
+      { refPer: "2023", value: 2133.7, scalarFactorCode: 6 },
+      { refPer: "2024", value: 4165.4, scalarFactorCode: 6 },
+      { refPer: "2025", value: 0.125, scalarFactorCode: 0 },
+      { refPer: "2026", value: "-1.25e-3", scalarFactorCode: 0 }
+    ]
+  } }], 34100063);
+  assert.deepEqual(table.rows, [
+    ["2020", "2107800000"],
+    ["2023", "2133700000"],
+    ["2024", "4165400000"],
+    ["2025", "0.125"],
+    ["2026", "-0.00125"]
+  ]);
+  assert.throws(() => Gridpull.normalizeStatCanWDS([{ status: "SUCCESS", object: {
+    productId: 34100063,
+    vectorDataPoint: [{ refPer: "2027", value: "1e-100000000", scalarFactorCode: 0 }]
+  } }], 34100063), /cell length limit/);
+});
+
 test("Statistics Canada quality and symbol flags remain available alongside chart values", () => {
   const table = Gridpull.normalizeStatCanWDS([{ status: "SUCCESS", object: {
     productId: 27100347,

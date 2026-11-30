@@ -150,6 +150,29 @@
     const columns = [...new Set(values.flatMap((r) => Object.keys(r || {})))].slice(0, MAX_COLUMNS);
     return { columns, rows: values.map((r) => columns.map((key) => r && r[key] != null ? String(r[key]).slice(0, 20_000) : "")) };
   }
+  function scaleStatCanDecimal(value, factor) {
+    const source = String(value).trim();
+    if (source.length > 20_000) throw new Error("Statistics Canada numeric value exceeds the cell length limit.");
+    const match = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(source);
+    if (!match) throw new Error("Statistics Canada returned an invalid numeric value.");
+    const sign = match[1] === "-" ? "-" : "";
+    const integer = match[2];
+    const fraction = match[3] || "";
+    const digits = integer + fraction;
+    const exponent = Number(match[4] || 0);
+    if (!Number.isSafeInteger(exponent)) throw new Error("Statistics Canada numeric exponent is outside the supported range.");
+    const point = integer.length + exponent + factor;
+    if (!Number.isSafeInteger(point)) throw new Error("Statistics Canada numeric exponent is outside the supported range.");
+    const outputLength = sign.length + (point <= 0 ? 2 - point + digits.length : point >= digits.length ? point : digits.length + 1);
+    if (!Number.isSafeInteger(outputLength) || outputLength > 20_000) throw new Error("Statistics Canada numeric value exceeds the cell length limit.");
+    let scaled;
+    if (point <= 0) scaled = `0.${"0".repeat(-point)}${digits}`;
+    else if (point >= digits.length) scaled = digits + "0".repeat(point - digits.length);
+    else scaled = `${digits.slice(0, point)}.${digits.slice(point)}`;
+    const [whole, decimal] = scaled.split(".");
+    const normalizedWhole = whole.replace(/^0+(?=\d)/, "");
+    return `${sign}${normalizedWhole}${decimal === undefined ? "" : `.${decimal}`}`;
+  }
   function normalizeStatCanWDS(json, productId, expectedCoordinate = "") {
     if (!Array.isArray(json) || json.length !== 1 || json[0]?.status !== "SUCCESS") throw new Error("Statistics Canada returned an unsuccessful data response.");
     const result = json[0].object;
@@ -164,7 +187,7 @@
         const numeric = Number(point.value);
         const factor = Number(point.scalarFactorCode ?? 0);
         if (!Number.isFinite(numeric) || !Number.isInteger(factor) || factor < 0 || factor > 6) throw new Error("Statistics Canada returned an invalid numeric value.");
-        value = String(numeric * (10 ** factor));
+        value = scaleStatCanDecimal(point.value, factor);
       }
       const status = point.statusCode === null || point.statusCode === undefined ? null : Number(point.statusCode);
       const symbol = point.symbolCode === null || point.symbolCode === undefined ? null : Number(point.symbolCode);
