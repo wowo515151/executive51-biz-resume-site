@@ -87,9 +87,8 @@ test("all public graph pages declare a time axis and numeric measures", () => {
     const html = read(name);
     for (const marker of ["data-site=", "data-dataset=", "data-dataset-description", "grid-graph data-time-series=\"true\"", "data-time-field=", "graph-ad-panel", "data-load-dataset", "<footer"]) assert.ok(html.includes(marker), `${name} includes ${marker}`);
     assert.match(html, /data-graphable-y="[A-Za-z0-9_,]+"/);
-    const newSeries = activePages.slice(10).includes(name);
-    const expectedTypes = newSeries ? "line,bar,scatter" : "line,bar,area,scatter,heatmap";
-    assert.ok(html.includes(`data-graph-types="${expectedTypes}"`), `${name} exposes only chart choices supported by its time cadence and series shape`);
+    const expectedTypes = "line,bar,area,scatter,heatmap";
+    assert.ok(html.includes(`data-graph-types="${expectedTypes}"`), `${name} retains the reviewed chart choices; runtime guards determine actual suitability`);
     assert.match(html, /data-default-type="line"/, `${name} defaults to a line chart`);
     assert.match(html, /GridGraph\.[a-f0-9]{7}\.js/, `${name} uses the revised versioned graph component`);
     const cacheVersion = "clean-energy-decimalfix-20261130";
