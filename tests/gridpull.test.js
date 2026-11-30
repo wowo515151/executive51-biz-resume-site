@@ -88,7 +88,7 @@ test("JSON normalizer enforces row and column limits", () => {
 
 test("public registry exposes only reviewed time-series datasets", () => {
   assert.deepEqual(Gridpull.listSites().map((site) => site.id), ["statcan"]);
-  const ids = ["windGeneration", "hydroGeneration", "solarGeneration", "hydroCapacity", "windCapacity", "solarCapacity", "ethanolProduction", "otherRenewableFuelProduction", "bevRegistrations", "solarResearch"];
+  const ids = ["windGeneration", "hydroGeneration", "solarGeneration", "hydroCapacity", "windCapacity", "solarCapacity", "ethanolProduction", "otherRenewableFuelProduction", "bevRegistrations", "solarResearch", "windResearch", "bioEnergyResearch", "smallHydroResearch", "largeHydroResearch", "otherRenewableResearch", "transmissionResearch", "hydrogenFuelCellsResearch", "energyEfficiencyResearch", "phevRegistrations", "biomassGeneration", "nuclearGeneration", "nuclearCapacity", "nuclearCapitalExpenditure", "hydroCapitalExpenditure", "nuclearElectricityOutput", "renewableElectricityOutput", "nuclearElectricityRealGDP", "renewableElectricityRealGDP", "cleanElectricityImports", "cleanElectricityExports"];
   const statcan = Gridpull.listDatasets("statcan");
   assert.deepEqual(statcan.map((dataset) => dataset.id), ids);
   for (const entry of statcan) {
@@ -101,7 +101,11 @@ test("public registry exposes only reviewed time-series datasets", () => {
     assert.equal(dataset.verified, true, `${id} has a verified official series identity`);
     assert.equal(dataset.licenseUrl, "https://www.statcan.gc.ca/en/terms-conditions/open-licence", `${id} records the Statistics Canada reuse terms`);
   }
-  assert.equal(statcan.find((dataset) => dataset.id === "solarResearch").sourceQualityNote.includes("good"), true, "solar R&D documents source quality flags and gaps");
+  assert.equal(statcan.find((dataset) => dataset.id === "solarResearch").sourceQualityNote.includes("quality flags"), true, "solar R&D documents source quality flags and gaps");
+  assert.equal(statcan.length, 30, "the public registry contains the original ten plus twenty expansion series");
+  assert.equal(statcan.find((dataset) => dataset.id === "phevRegistrations").request.coordinate, "1.3.1.1.0.0.0.0.0.0");
+  assert.equal(statcan.find((dataset) => dataset.id === "nuclearElectricityRealGDP").unit, "2017 constant Canadian dollars (source scale: millions)");
+  assert.equal(statcan.find((dataset) => dataset.id === "cleanElectricityImports").request.coordinate, "1.1.1.4.0.0.0.0.0.0");
   for (const site of Gridpull.listSites()) {
     for (const dataset of Gridpull.listDatasets(site.id)) {
       assert.ok(dataset.timeSeries?.field, `${site.id}/${dataset.id} declares its time axis`);

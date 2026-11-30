@@ -7,13 +7,13 @@ const vm = require("node:vm");
 const site = path.resolve(__dirname, "..", "site");
 const read = (name) => fs.readFileSync(path.join(site, name), "utf8");
 require("../site/gridpull.js");
-const activePages = ["DataWindGeneration.html", "DataHydroGeneration.html", "DataSolarGeneration.html", "DataHydroCapacity.html", "DataWindCapacity.html", "DataSolarCapacity.html", "DataEthanolProduction.html", "DataOtherRenewableFuelProduction.html", "DataBEVRegistrations.html", "DataSolarEnergyRAndD.html"];
+const activePages = ["DataWindGeneration.html", "DataHydroGeneration.html", "DataSolarGeneration.html", "DataHydroCapacity.html", "DataWindCapacity.html", "DataSolarCapacity.html", "DataEthanolProduction.html", "DataOtherRenewableFuelProduction.html", "DataBEVRegistrations.html", "DataSolarEnergyRAndD.html", "DataWindRAndD.html", "DataBioEnergyRAndD.html", "DataSmallHydroRAndD.html", "DataLargeHydroRAndD.html", "DataOtherRenewableRAndD.html", "DataTransmissionDistributionStorageRAndD.html", "DataHydrogenFuelCellsRAndD.html", "DataEnergyEfficiencyRAndD.html", "DataPHEVRegistrations.html", "DataBiomassGeneration.html", "DataNuclearGeneration.html", "DataNuclearCapacity.html", "DataNuclearCapitalExpenditure.html", "DataHydroCapitalExpenditure.html", "DataNuclearElectricityOutput.html", "DataRenewableElectricityOutput.html", "DataNuclearElectricityRealGDP.html", "DataRenewableElectricityRealGDP.html", "DataCleanElectricityImports.html", "DataCleanElectricityExports.html"];
 
 test("every shipped HTML page uses the single shared accessible ad component", () => {
   const pages = fs.readdirSync(site).filter((name) => name.endsWith(".html"));
   const component = read("site-ad.js");
   const stylesheet = read("site.css");
-  assert.equal(pages.length, 18, "the active site has the expected public HTML pages");
+  assert.equal(pages.length, 38, "the active site has the expected public HTML pages");
   for (const name of pages) {
     const html = read(name);
     const expectedAdSlots = name === "alberta-managed-ai-companies.html" ? 2 : 1;
@@ -87,12 +87,14 @@ test("all public graph pages declare a time axis and numeric measures", () => {
     const html = read(name);
     for (const marker of ["data-site=", "data-dataset=", "data-dataset-description", "grid-graph data-time-series=\"true\"", "data-time-field=", "graph-ad-panel", "data-load-dataset", "<footer"]) assert.ok(html.includes(marker), `${name} includes ${marker}`);
     assert.match(html, /data-graphable-y="[A-Za-z0-9_,]+"/);
-    const expectedTypes = "line,bar,area,scatter,heatmap";
-    assert.ok(html.includes(`data-graph-types="${expectedTypes}"`), `${name} exposes only chart choices supported by its time cadence`);
+    const newSeries = activePages.slice(10).includes(name);
+    const expectedTypes = newSeries ? "line,bar,scatter" : "line,bar,area,scatter,heatmap";
+    assert.ok(html.includes(`data-graph-types="${expectedTypes}"`), `${name} exposes only chart choices supported by its time cadence and series shape`);
     assert.match(html, /data-default-type="line"/, `${name} defaults to a line chart`);
     assert.match(html, /GridGraph\.[a-f0-9]{7}\.js/, `${name} uses the revised versioned graph component`);
-    assert.match(html, /gridpull\.js\?v=clean-energy-20261130/, `${name} cache-busts the strict loader`);
-    assert.match(html, /graph-data\.js\?v=clean-energy-20261130/, `${name} cache-busts the page controller`);
+    const cacheVersion = newSeries ? "clean-energy-expansion-20261130" : "clean-energy-20261130";
+    assert.ok(html.includes(`gridpull.js?v=${cacheVersion}`), `${name} cache-busts the strict loader`);
+    assert.ok(html.includes(`graph-data.js?v=${cacheVersion}`), `${name} cache-busts the page controller`);
   }
   assert.match(read("DataWindGeneration.html"), /data-dataset="windGeneration"/);
   assert.match(read("DataWindGeneration.html"), /data-measure-label="Megawatt-hours \(MWh\)"/);
@@ -102,7 +104,7 @@ test("all public graph pages declare a time axis and numeric measures", () => {
   assert.match(read("DataSolarEnergyRAndD.html"), /data-dataset="solarResearch"/);
   assert.match(read("DataOtherRenewableFuelProduction.html"), /not an emissions or lifecycle-carbon measure/);
   assert.match(read("index.html"), /href="graph\.html">Browse clean-energy graphs/, "homepage links visitors to the graph directory");
-  assert.match(read("index.html"), /interactive charts for selected Canadian renewable electricity, renewable fuels, battery-electric vehicle registrations, and solar-energy business R&amp;D series from Statistics Canada/i, "homepage describes the clean-energy graph coverage");
+  assert.match(read("index.html"), /interactive charts for selected Canadian renewable and nuclear electricity generation and capacity, renewable fuels, vehicle registrations, business R&amp;D, capital spending, economic output, real GDP, and clean-electricity trade from Statistics Canada/i, "homepage describes the expanded clean-energy graph coverage");
   assert.doesNotMatch(read("index.html"), /Données Québec/, "homepage does not imply the retired provider coverage");
   assert.equal(/href="Data[^\"]+\.html"/.test(read("index.html")), false, "homepage does not link directly to dataset pages");
   assert.equal(/graph\.html/.test(read("site-nav.js")), false, "shared navigation remains free of a graph link");
