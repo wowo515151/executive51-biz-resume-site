@@ -112,7 +112,7 @@ test("all public graph pages declare a time axis and numeric measures", () => {
 test("withheld and unverified routes stay hidden and disabled", () => {
   const graphData = read("graph-data.js");
   const loader = read("gridpull.js");
-  const component = read("GridGraph.6bf43e7.js");
+  const component = read("GridGraph.de97993.js");
   assert.ok(graphData.includes("This page is disabled because its dataset does not meet the reviewed time-series requirements."));
   assert.ok(loader.includes("Only reviewed time-series datasets can be graphed"));
   assert.ok(loader.includes("isTimeSeriesTable(table"));
@@ -144,7 +144,7 @@ test("withheld and unverified routes stay hidden and disabled", () => {
 });
 
 test("GridGraph exposes only suitable time-series modes and documents safe dimensional encodings", () => {
-  const graphComponent = read("GridGraph.6bf43e7.js");
+  const graphComponent = read("GridGraph.de97993.js");
   for (const mode of ["line", "bar", "area", "scatter", "pie", "heatmap"]) assert.ok(graphComponent.includes(`"${mode}"`), `GridGraph supports ${mode} when declared`);
   assert.doesNotMatch(graphComponent, /scatter3d|createTemporal3DTrace|create3DTrace/);
   assert.ok(graphComponent.includes("const TIME_SERIES_TYPES = TYPES"));

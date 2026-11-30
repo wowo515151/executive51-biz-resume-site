@@ -10,8 +10,8 @@ function loadGraphHelpers() {
   global.HTMLElement = global.HTMLElement || class {};
   global.customElements = { get: () => undefined, define(_name, definition) { registeredClass = definition; } };
   try {
-    delete require.cache[require.resolve("../site/GridGraph.6bf43e7.js")];
-    return { ...require("../site/GridGraph.6bf43e7.js"), testWindow, registeredClass: () => registeredClass };
+    delete require.cache[require.resolve("../site/GridGraph.de97993.js")];
+    return { ...require("../site/GridGraph.de97993.js"), testWindow, registeredClass: () => registeredClass };
   } finally {
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete global[key];
@@ -26,7 +26,7 @@ test("GridGraph module initializes for its offline helper tests", () => {
 });
 
 test("pie mode keeps positive values and omits zero or missing rows", () => {
-  const { createPieTrace } = require("../site/GridGraph.6bf43e7.js");
+  const { createPieTrace } = require("../site/GridGraph.de97993.js");
   const result = createPieTrace(
     [["A", "5"], ["B", "0"], ["C", ""], ["D", "12"]],
     1,
@@ -38,21 +38,21 @@ test("pie mode keeps positive values and omits zero or missing rows", () => {
 });
 
 test("pie mode refuses negative values rather than silently converting them to zero", () => {
-  const { createPieTrace } = require("../site/GridGraph.6bf43e7.js");
+  const { createPieTrace } = require("../site/GridGraph.de97993.js");
   const result = createPieTrace([["positive", "5"], ["negative", "-2"]], 1, ["positive", "negative"]);
   assert.equal(result.trace, null);
   assert.equal(result.reason, "negative");
 });
 
 test("pie mode reports when there are no positive values", () => {
-  const { createPieTrace } = require("../site/GridGraph.6bf43e7.js");
+  const { createPieTrace } = require("../site/GridGraph.de97993.js");
   const result = createPieTrace([["zero", "0"], ["missing", ""]], 1, ["zero", "missing"]);
   assert.equal(result.trace, null);
   assert.equal(result.reason, "empty");
 });
 
 test("Plotly text values escape HTML metacharacters before chart rendering", () => {
-  const { safePlotlyText, createPieTrace } = require("../site/GridGraph.6bf43e7.js");
+  const { safePlotlyText, createPieTrace } = require("../site/GridGraph.de97993.js");
   const hostile = `<img src=x onerror="alert('x')"> &`;
   const safe = "&lt;img src=x onerror=&quot;alert(&#39;x&#39;)&quot;&gt; &amp;";
   assert.equal(safePlotlyText(hostile), safe);
@@ -60,13 +60,13 @@ test("Plotly text values escape HTML metacharacters before chart rendering", () 
 });
 
 test("dense categorical bar labels use a readable horizontal layout", () => {
-  const { shouldUseHorizontalBars } = require("../site/GridGraph.6bf43e7.js");
+  const { shouldUseHorizontalBars } = require("../site/GridGraph.de97993.js");
   const labels = Array.from({ length: 100 }, (_, index) => `Municipality ${index + 1}`);
   assert.equal(shouldUseHorizontalBars(labels), true);
 });
 
 test("date sequences retain a compact vertical bar layout", () => {
-  const { shouldUseHorizontalBars } = require("../site/GridGraph.6bf43e7.js");
+  const { shouldUseHorizontalBars } = require("../site/GridGraph.de97993.js");
   const labels = Array.from({ length: 100 }, (_, index) => {
     const date = new Date(Date.UTC(2020, index, 1));
     return date.toISOString().slice(0, 10);
@@ -75,7 +75,7 @@ test("date sequences retain a compact vertical bar layout", () => {
 });
 
 test("time-series periods accept ISO day or month values for inclusive date filtering", () => {
-  const { periodDate } = require("../site/GridGraph.6bf43e7.js");
+  const { periodDate } = require("../site/GridGraph.de97993.js");
   assert.equal(periodDate("2025-06-30"), "2025-06-30");
   assert.equal(periodDate("2025-06"), "2025-06-01");
   assert.equal(periodDate("2025"), "2025-01-01");
@@ -87,7 +87,7 @@ test("time-series periods accept ISO day or month values for inclusive date filt
 });
 
 test("ISO timestamps preserve floating clock time and normalize explicit offsets by instant", () => {
-  const { periodDate } = require("../site/GridGraph.6bf43e7.js");
+  const { periodDate } = require("../site/GridGraph.de97993.js");
   assert.equal(periodDate("2026-07-04 13:45"), "2026-07-04T13:45:00.000");
   assert.equal(periodDate("2026-07-04T13:45:00.25"), "2026-07-04T13:45:00.250");
   assert.equal(periodDate("2026-07-04T13:45:00-03:00"), "2026-07-04T16:45:00.000Z");
@@ -98,7 +98,7 @@ test("ISO timestamps preserve floating clock time and normalize explicit offsets
 });
 
 test("time-series adapter builds one numeric trace and sorts periods chronologically", () => {
-  const { createTimeSeriesTraces } = require("../site/GridGraph.6bf43e7.js");
+  const { createTimeSeriesTraces } = require("../site/GridGraph.de97993.js");
   const traces = createTimeSeriesTraces(
     [["2026-03", "3"], ["2026-01", "1"], ["2026-02", "2"]],
     ["period", "value"], "period", ["value"]
@@ -109,7 +109,7 @@ test("time-series adapter builds one numeric trace and sorts periods chronologic
 });
 
 test("inclusive time filters retain boundary periods and exclude out-of-range rows", () => {
-  const { filterRowsByTimePeriod } = require("../site/GridGraph.6bf43e7.js");
+  const { filterRowsByTimePeriod } = require("../site/GridGraph.de97993.js");
   const columns = ["period", "value"];
   const rows = [["2026-03", "3"], ["2026-01", "1"], ["2026-02", "2"]];
   assert.deepEqual(filterRowsByTimePeriod(columns, rows, "period", "2026-01-01", "2026-02-01"), [rows[1], rows[2]]);
@@ -117,7 +117,7 @@ test("inclusive time filters retain boundary periods and exclude out-of-range ro
 });
 
 test("inclusive date filters include every hourly timestamp on both selected calendar days", () => {
-  const { filterRowsByTimePeriod } = require("../site/GridGraph.6bf43e7.js");
+  const { filterRowsByTimePeriod } = require("../site/GridGraph.de97993.js");
   const columns = ["period", "value"];
   const rows = [
     ["2026-07-03T23:59:59", "before"],
@@ -131,7 +131,7 @@ test("inclusive date filters include every hourly timestamp on both selected cal
 });
 
 test("time series refuse duplicate periods after normalization rather than plotting ambiguous rows", () => {
-  const { hasUniqueTimePeriods } = require("../site/GridGraph.6bf43e7.js");
+  const { hasUniqueTimePeriods } = require("../site/GridGraph.de97993.js");
   const columns = ["period", "value"];
   assert.equal(hasUniqueTimePeriods([["2025-01", "1"], ["2025-02", "2"]], columns, "period"), true);
   assert.equal(hasUniqueTimePeriods([["2025-01", "1"], ["2025-01-01", "2"]], columns, "period"), false);
@@ -141,7 +141,7 @@ test("time series refuse duplicate periods after normalization rather than plott
 });
 
 test("hourly traces retain time of day and never qualify for calendar heatmaps", () => {
-  const { createTimeSeriesTraces, classifyTimeSeries, timeSeriesTypeReasons } = require("../site/GridGraph.6bf43e7.js");
+  const { createTimeSeriesTraces, classifyTimeSeries, timeSeriesTypeReasons } = require("../site/GridGraph.de97993.js");
   const rows = [
     ["2025-01-01T02:00:00", "3"],
     ["2025-01-01T00:00:00", "1"],
@@ -161,7 +161,7 @@ test("hourly traces retain time of day and never qualify for calendar heatmaps",
 });
 
 test("time-series adapter supports multiple numeric measures and missing values", () => {
-  const { createTimeSeriesTraces } = require("../site/GridGraph.6bf43e7.js");
+  const { createTimeSeriesTraces } = require("../site/GridGraph.de97993.js");
   const traces = createTimeSeriesTraces(
     [["2025", "10", ""], ["2026", "12", "15"]],
     ["year", "actual", "forecast"], "year", ["actual", "forecast"]
@@ -174,7 +174,7 @@ test("time-series adapter supports multiple numeric measures and missing values"
 });
 
 test("identifier, order, and decimal fields are not selected as default measures", () => {
-  const { defaultMeasureNames } = require("../site/GridGraph.6bf43e7.js");
+  const { defaultMeasureNames } = require("../site/GridGraph.de97993.js");
   assert.deepEqual(defaultMeasureNames([
     "nutrient_name_id", "nutrient_code", "nutrient_decimals", "nutrient_web_order", "nutrient_group_id"
   ]), []);
@@ -182,7 +182,7 @@ test("identifier, order, and decimal fields are not selected as default measures
 });
 
 test("numeric graph series are restricted to each dataset's approved measure names", () => {
-  const { graphableNumericIndexes } = require("../site/GridGraph.6bf43e7.js");
+  const { graphableNumericIndexes } = require("../site/GridGraph.de97993.js");
   const columns = ["population_id", "population_code", "population"];
   const rows = [["1", "10", "450"], ["2", "11", "780"]];
   assert.deepEqual(graphableNumericIndexes(columns, rows, ["population"]), [2]);
@@ -190,7 +190,7 @@ test("numeric graph series are restricted to each dataset's approved measure nam
 });
 
 test("required series filters isolate one projection group and sort its years", () => {
-  const { filterRowsByFields, hasRequiredFilters, sortRowsByField } = require("../site/GridGraph.6bf43e7.js");
+  const { filterRowsByFields, hasRequiredFilters, sortRowsByField } = require("../site/GridGraph.de97993.js");
   const columns = ["Territoire", "TypeDonnees", "Sexe", "Annee", "TousLesAges"];
   const rows = [
     ["Territory A", "Estimate", "Both sexes", "2031", "120"],
@@ -221,8 +221,8 @@ test("container resize coalesces Plotly size updates and cancels when disconnect
   global.HTMLElement = class {};
   global.customElements = { get: () => undefined, define: () => {} };
   try {
-    delete require.cache[require.resolve("../site/GridGraph.6bf43e7.js")];
-    const { schedulePlotResize, cancelPlotResize } = require("../site/GridGraph.6bf43e7.js");
+    delete require.cache[require.resolve("../site/GridGraph.de97993.js")];
+    const { schedulePlotResize, cancelPlotResize } = require("../site/GridGraph.de97993.js");
     const component = { _resizeFrame: null, _hasDrawn: true, _plot: {}, isConnected: true };
     schedulePlotResize(component);
     schedulePlotResize(component);
@@ -238,7 +238,7 @@ test("container resize coalesces Plotly size updates and cancels when disconnect
     assert.equal(frames.size, 0);
     assert.equal(resized, 1);
   } finally {
-    delete require.cache[require.resolve("../site/GridGraph.6bf43e7.js")];
+    delete require.cache[require.resolve("../site/GridGraph.de97993.js")];
     for (const [key, value] of Object.entries(saved)) {
       if (value === undefined) delete global[key];
       else global[key] = value;
@@ -337,7 +337,7 @@ test("temporal chart modes are gated by period semantics, regularity, and declar
   assert.equal(declared.area, null);
 });
 
-test("single-series area traces fill to zero and retain missing observations as gaps", () => {
+test("single-series area traces split internal gaps and retain zero and isolated observations", () => {
   const { GridGraph, testWindow } = loadGraphHelpers();
   const originalPlotly = testWindow.Plotly;
   let plotted;
@@ -348,7 +348,7 @@ test("single-series area traces fill to zero and retain missing observations as 
   };
   const graph = Object.create(GridGraph.prototype);
   graph.type = "area";
-  graph.table = { columns: ["period", "value"], rows: [["2024-01", "1"], ["2024-02", ""], ["2024-03", "3"]] };
+  graph.table = { columns: ["period", "value"], rows: [["2024-01", "1"], ["2024-02", ""], ["2024-03", "0"], ["2024-04", ""], ["2024-05", "3"], ["2024-06", "4"]] };
   graph.getAttribute = (name) => attributes[name] ?? null;
   graph._typeButtons = new Map();
   graph._typeControls = { hidden: false };
@@ -363,11 +363,20 @@ test("single-series area traces fill to zero and retain missing observations as 
   try {
     graph.draw();
     assert.equal(graph.lastMessage, undefined);
-    assert.equal(plotted[0].type, "scatter");
-    assert.equal(plotted[0].fill, "tozeroy");
-    assert.equal(plotted[0].stackgroup, undefined);
-    assert.equal(plotted[0].connectgaps, false);
-    assert.deepEqual(plotted[0].y, [1, null, 3]);
+    assert.equal(plotted.length, 3, "each contiguous run has its own area or marker trace");
+    assert.deepEqual(plotted.map(({ x, y }) => [x, y]), [
+      [["2024-01-01"], [1]],
+      [["2024-03-01"], [0]],
+      [["2024-05-01", "2024-06-01"], [3, 4]]
+    ]);
+    assert.deepEqual(plotted.map((trace) => trace.mode), ["markers", "markers", "lines"]);
+    assert.deepEqual(plotted.map((trace) => trace.fill || null), [null, null, "tozeroy"]);
+    assert.equal(plotted[2].stackgroup, undefined);
+    assert.ok(plotted.every((trace) => trace.connectgaps === false));
+    assert.ok(plotted.every((trace) => trace.name === "value" && trace.legendgroup === "value"));
+    assert.deepEqual(plotted.map((trace) => trace.showlegend), [true, false, false]);
+    assert.ok(plotted.every((trace) => trace.line.color === "rgb(31, 119, 180)" && trace.marker.color === "rgb(31, 119, 180)"));
+    assert.equal(plotted[2].fillcolor, "rgba(31, 119, 180, 0.5)");
   } finally {
     testWindow.Plotly = originalPlotly;
   }
